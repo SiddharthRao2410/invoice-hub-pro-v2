@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom';
 const navItems = [
   { title: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   { title: 'Upload Invoice', href: '/upload', icon: Upload },
+   { title: 'Create Invoice', href: '/invoices/create', icon: FileText },
   { title: 'Invoices', href: '/invoices', icon: FileText },
 ];
 

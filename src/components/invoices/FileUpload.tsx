@@ -11,18 +11,22 @@ interface UploadState {
   message: string;
 }
 
-export function FileUpload() {
+interface FileUploadProps {
+  onUploadComplete?: (file: File) => void;
+}
+
+export function FileUpload({ onUploadComplete }: FileUploadProps) {
   const [uploadState, setUploadState] = useState<UploadState>({
     status: 'idle',
     progress: 0,
     file: null,
     message: '',
   });
+
   const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleFileSelect = (file: File) => {
-    // Validate PDF
     if (file.type !== 'application/pdf') {
       setUploadState({
         status: 'error',
@@ -33,7 +37,6 @@ export function FileUpload() {
       return;
     }
 
-    // Validate file size (max 10MB)
     if (file.size > 10 * 1024 * 1024) {
       setUploadState({
         status: 'error',
@@ -54,9 +57,7 @@ export function FileUpload() {
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      handleFileSelect(file);
-    }
+    if (file) handleFileSelect(file);
   };
 
   const handleDragOver = (e: DragEvent) => {
@@ -73,9 +74,7 @@ export function FileUpload() {
     e.preventDefault();
     setIsDragging(false);
     const file = e.dataTransfer.files[0];
-    if (file) {
-      handleFileSelect(file);
-    }
+    if (file) handleFileSelect(file);
   };
 
   const handleUpload = async () => {
@@ -100,6 +99,12 @@ export function FileUpload() {
         status: 'success',
         message: `Invoice "${result.data?.filename}" uploaded successfully!`,
       }));
+
+      // 🔥 Call parent if provided
+      if (onUploadComplete) {
+        onUploadComplete(uploadState.file);
+      }
+
     } else {
       setUploadState((prev) => ({
         ...prev,
@@ -116,6 +121,7 @@ export function FileUpload() {
       file: null,
       message: '',
     });
+
     if (inputRef.current) {
       inputRef.current.value = '';
     }
@@ -186,7 +192,7 @@ export function FileUpload() {
         )}
       </div>
 
-      {/* Progress bar */}
+      {/* Progress */}
       {uploadState.status === 'uploading' && (
         <div className="space-y-2">
           <div className="flex items-center justify-between text-sm">
@@ -197,7 +203,7 @@ export function FileUpload() {
         </div>
       )}
 
-      {/* Selected file info */}
+      {/* File Info */}
       {uploadState.file && uploadState.status === 'idle' && (
         <div className="flex items-center justify-between rounded-lg border border-border bg-card p-4">
           <div className="flex items-center gap-3">

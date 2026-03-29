@@ -3,62 +3,81 @@
  * Handles all HTTP requests to the backend
  */
 
-const API_BASE_URL = '/api';
+import { supabase } from "@/lib/supabase";
 
-interface ApiResponse<T> {
-  data?: T;
-  error?: string;
-  success: boolean;
+// ──────────────────────────────────────
+// Types (matches Supabase `invoices` table)
+// ──────────────────────────────────────
+export interface Invoice {
+  id: string;
+  user_id: string;
+  vendor_name: string | null;
+  invoice_number: string | null;
+  invoice_date: string | null;
+  due_date: string | null;
+  total_amount: number | null;
+  status: "pending" | "processing" | "processed" | "error";
+  source: "manual" | "ai";
+  file_path: string | null;
+  created_at: string;
 }
 
-/**
- * Generic fetch wrapper with error handling
- */
-async function request<T>(
-  endpoint: string,
-  options: RequestInit = {}
-): Promise<ApiResponse<T>> {
-  try {
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...options.headers,
-      },
-      ...options,
-    });
+export interface DashboardStats {
+  totalInvoices: number;
+  pendingReview: number;
+  processed: number;
+  totalAmount: number;
+}
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
+// ──────────────────────────────────────
+// Fetch all invoices from Supabase
+// ──────────────────────────────────────
+export const fetchInvoices = async (): Promise<Invoice[]> => {
+  const { data, error } = await supabase
+    .from("invoices")
+    .select("*")
+    .order("created_at", { ascending: false });
 
-    const data = await response.json();
-    return { data, success: true };
-  } catch (error) {
-    console.error('API request failed:', error);
-    return {
-      error: error instanceof Error ? error.message : 'Unknown error occurred',
-      success: false,
-    };
+  if (error) {
+    console.error("Error fetching invoices:", error);
+    return [];
   }
+
+  return (data as Invoice[]) || [];
+};
+
+// ──────────────────────────────────────
+// Compute dashboard stats from invoices
+// ──────────────────────────────────────
+export function computeStats(invoices: Invoice[]): DashboardStats {
+  return {
+    totalInvoices: invoices.length,
+    processed: invoices.filter((i) => i.status === "processed").length,
+    pendingReview: invoices.filter(
+      (i) => i.status === "processing" || i.status === "pending"
+    ).length,
+    totalAmount: invoices.reduce(
+      (sum, inv) => sum + (Number(inv.total_amount) || 0),
+      0
+    ),
+  };
 }
 
-/**
- * Upload a file to the server
- */
+// ──────────────────────────────────────
+// Upload helpers (progress simulation for FileUpload component)
+// ──────────────────────────────────────
 export async function uploadInvoice(
   file: File,
   onProgress?: (progress: number) => void
-): Promise<ApiResponse<{ id: string; filename: string }>> {
+): Promise<{ data?: { id: string; filename: string }; error?: string; success: boolean }> {
   return new Promise((resolve) => {
-    // Simulate upload progress
     let progress = 0;
     const interval = setInterval(() => {
       progress += Math.random() * 20;
       if (progress >= 100) {
         progress = 100;
         clearInterval(interval);
-        
-        // Simulate successful upload response
+
         setTimeout(() => {
           resolve({
             success: true,
@@ -73,105 +92,3 @@ export async function uploadInvoice(
     }, 300);
   });
 }
-
-/**
- * Fetch list of invoices
- */
-export async function getInvoices(): Promise<ApiResponse<Invoice[]>> {
-  // Return mock data for now
-  return {
-    success: true,
-    data: mockInvoices,
-  };
-}
-
-/**
- * Get dashboard statistics
- */
-export async function getDashboardStats(): Promise<ApiResponse<DashboardStats>> {
-  return {
-    success: true,
-    data: {
-      totalInvoices: 156,
-      pendingReview: 23,
-      processed: 133,
-      totalAmount: 84750.00,
-    },
-  };
-}
-
-// Types
-export interface Invoice {
-  id: string;
-  filename: string;
-  vendor: string;
-  amount: number;
-  date: string;
-  status: 'pending' | 'processed' | 'error';
-  dueDate: string;
-}
-
-export interface DashboardStats {
-  totalInvoices: number;
-  pendingReview: number;
-  processed: number;
-  totalAmount: number;
-}
-
-// Mock data
-const mockInvoices: Invoice[] = [
-  {
-    id: 'inv_001',
-    filename: 'invoice_acme_corp.pdf',
-    vendor: 'Acme Corporation',
-    amount: 2450.00,
-    date: '2024-01-15',
-    status: 'processed',
-    dueDate: '2024-02-15',
-  },
-  {
-    id: 'inv_002',
-    filename: 'invoice_tech_solutions.pdf',
-    vendor: 'Tech Solutions Inc',
-    amount: 5800.00,
-    date: '2024-01-14',
-    status: 'pending',
-    dueDate: '2024-02-14',
-  },
-  {
-    id: 'inv_003',
-    filename: 'invoice_cloud_services.pdf',
-    vendor: 'Cloud Services Ltd',
-    amount: 1200.00,
-    date: '2024-01-13',
-    status: 'processed',
-    dueDate: '2024-02-13',
-  },
-  {
-    id: 'inv_004',
-    filename: 'invoice_office_supplies.pdf',
-    vendor: 'Office Supplies Co',
-    amount: 340.50,
-    date: '2024-01-12',
-    status: 'error',
-    dueDate: '2024-02-12',
-  },
-  {
-    id: 'inv_005',
-    filename: 'invoice_marketing_agency.pdf',
-    vendor: 'Marketing Agency Pro',
-    amount: 7500.00,
-    date: '2024-01-11',
-    status: 'pending',
-    dueDate: '2024-02-11',
-  },
-  {
-    id: 'inv_006',
-    filename: 'invoice_legal_services.pdf',
-    vendor: 'Legal Partners LLP',
-    amount: 3200.00,
-    date: '2024-01-10',
-    status: 'processed',
-    dueDate: '2024-02-10',
-  },
-];

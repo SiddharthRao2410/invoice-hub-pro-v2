@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { InvoiceTable } from '@/components/invoices/InvoiceTable';
-import { getInvoices, Invoice } from '@/services/api';
+import { Invoice, fetchInvoices } from '@/services/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Search, Filter, Upload } from 'lucide-react';
@@ -12,20 +12,22 @@ export default function Invoices() {
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
-    const fetchInvoices = async () => {
-      const result = await getInvoices();
-      if (result.success && result.data) {
-        setInvoices(result.data);
-      }
+    const load = async () => {
+      const data = await fetchInvoices();
+      setInvoices(data);
     };
 
-    fetchInvoices();
+    load();
+
+    // Auto-refresh every 5 seconds
+    const interval = setInterval(load, 5000);
+    return () => clearInterval(interval);
   }, []);
 
   const filteredInvoices = invoices.filter(
     (invoice) =>
-      invoice.vendor.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      invoice.filename.toLowerCase().includes(searchTerm.toLowerCase())
+      (invoice.vendor_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (invoice.invoice_number || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
@@ -52,7 +54,7 @@ export default function Invoices() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Search invoices..."
+              placeholder="Search by vendor or invoice number..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10"
@@ -65,29 +67,7 @@ export default function Invoices() {
         </div>
 
         {/* Table */}
-        {filteredInvoices.length > 0 ? (
-          <InvoiceTable invoices={filteredInvoices} />
-        ) : (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border py-16 text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-              <Search className="h-8 w-8 text-muted-foreground" />
-            </div>
-            <h3 className="mt-4 text-lg font-medium text-foreground">No invoices found</h3>
-            <p className="mt-2 text-muted-foreground">
-              {searchTerm
-                ? 'Try adjusting your search terms'
-                : 'Upload your first invoice to get started'}
-            </p>
-            {!searchTerm && (
-              <Link to="/upload" className="mt-4">
-                <Button>
-                  <Upload className="mr-2 h-4 w-4" />
-                  Upload Invoice
-                </Button>
-              </Link>
-            )}
-          </div>
-        )}
+        <InvoiceTable invoices={filteredInvoices} />
 
         {/* Pagination placeholder */}
         {filteredInvoices.length > 0 && (

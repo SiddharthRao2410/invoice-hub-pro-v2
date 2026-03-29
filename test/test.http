@@ -1,0 +1,13 @@
+POST http://localhost:5678/webhook-test/ai/invoice-ocr
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="invoice_id"
+
+test-001
+--boundary
+Content-Disposition: form-data; name="file"; filename="Payment Status.pdf"
+Content-Type: application/pdf
+
+< ./Payment Status.pdf
+--boundary--
