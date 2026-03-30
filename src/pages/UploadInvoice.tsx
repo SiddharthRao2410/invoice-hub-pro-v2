@@ -11,34 +11,42 @@ import {
 } from "@/components/ui/card";
 import { FileText, Zap, Shield } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/contexts/AuthContext";
+import { useBusiness } from "@/contexts/BusinessContext";
 
 export default function UploadInvoice() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { activeBusiness } = useBusiness();
 
   const handleInvoiceUpload = async (file: File) => {
     try {
       setLoading(true);
 
-      // 1️⃣ Get current user
-      const { data } = await supabase.auth.getUser();
-      const userId = data.user?.id || "dev-user-001";
+      const userId = user?.id;
+      if (!userId) {
+        alert("Please log in first");
+        navigate("/login");
+        return;
+      }
 
-      // 2️⃣ Create unique file path
+      // Create unique file path
       const filePath = `${userId}/${Date.now()}-${file.name}`;
 
-      // 3️⃣ Upload to Supabase Storage
+      // Upload to Supabase Storage
       const { error: uploadError } = await supabase.storage
         .from("invoices")
         .upload(filePath, file);
 
       if (uploadError) throw uploadError;
 
-      // 4️⃣ Insert invoice row (processing state)
+      // Insert invoice row (processing state)
       const { data: invoice, error: insertError } = await supabase
         .from("invoices")
         .insert({
           user_id: userId,
+          business_id: activeBusiness?.id || null,
           file_path: filePath,
           status: "processing",
           source: "ai",
@@ -49,7 +57,7 @@ export default function UploadInvoice() {
       if (insertError) throw insertError;
       if (!invoice) throw new Error("Invoice insert failed");
 
-      // 5️⃣ Trigger n8n webhook directly
+      // Trigger n8n webhook directly
       const webhookUrl = import.meta.env.VITE_N8N_WEBHOOK_URL || "http://localhost:5678/webhook-test/process-invoice";
       await fetch(webhookUrl, {
         method: "POST",
@@ -60,6 +68,7 @@ export default function UploadInvoice() {
           invoice_id: invoice.id,
           file_path: filePath,
           user_id: userId,
+          business_id: activeBusiness?.id || null,
         }),
       });
 
@@ -84,6 +93,7 @@ export default function UploadInvoice() {
           <p className="mt-2 text-muted-foreground">
             Upload a PDF invoice and our AI will extract all the key
             information automatically
+            {activeBusiness && ` for ${activeBusiness.name}`}
           </p>
         </div>
 
@@ -146,6 +156,5 @@ export default function UploadInvoice() {
         </div>
       </div>
     </DashboardLayout>
-
   );
 }

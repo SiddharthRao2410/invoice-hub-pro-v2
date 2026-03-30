@@ -1,7 +1,10 @@
 /**
  * Authentication Service
- * Mock authentication for frontend demonstration
+ * Uses Supabase Auth — this file is kept for backward compatibility
+ * Prefer using useAuth() hook from AuthContext instead
  */
+
+import { supabase } from '@/lib/supabase';
 
 export interface User {
   id: string;
@@ -14,102 +17,79 @@ export interface AuthState {
   isAuthenticated: boolean;
 }
 
-const STORAGE_KEY = 'invoiceai_auth';
-
 /**
- * Get current auth state from localStorage
+ * Get current auth state from Supabase
  */
-export function getAuthState(): AuthState {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      return JSON.parse(stored);
-    }
-  } catch (error) {
-    console.error('Failed to parse auth state:', error);
+export async function getAuthState(): Promise<AuthState> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) {
+    return {
+      user: {
+        id: user.id,
+        email: user.email || '',
+        name: user.user_metadata?.full_name || user.email?.split('@')[0] || '',
+      },
+      isAuthenticated: true,
+    };
   }
   return { user: null, isAuthenticated: false };
 }
 
 /**
- * Save auth state to localStorage
- */
-function saveAuthState(state: AuthState): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-}
-
-/**
- * Mock login function
+ * Login via Supabase Auth
  */
 export async function login(email: string, password: string): Promise<{ success: boolean; error?: string }> {
-  // Simulate API delay
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-
-  // Basic validation
   if (!email || !password) {
     return { success: false, error: 'Email and password are required' };
   }
 
-  if (password.length < 6) {
-    return { success: false, error: 'Invalid credentials' };
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+  if (error) {
+    return { success: false, error: error.message };
   }
 
-  // Mock successful login
-  const user: User = {
-    id: `user_${Date.now()}`,
-    email,
-    name: email.split('@')[0],
-  };
-
-  saveAuthState({ user, isAuthenticated: true });
   return { success: true };
 }
 
 /**
- * Mock register function
+ * Register via Supabase Auth
  */
 export async function register(
   email: string,
   password: string,
   name: string
 ): Promise<{ success: boolean; error?: string }> {
-  // Simulate API delay
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-
-  // Basic validation
   if (!email || !password || !name) {
     return { success: false, error: 'All fields are required' };
   }
 
-  if (password.length < 6) {
-    return { success: false, error: 'Password must be at least 6 characters' };
-  }
-
-  if (!email.includes('@')) {
-    return { success: false, error: 'Invalid email format' };
-  }
-
-  // Mock successful registration
-  const user: User = {
-    id: `user_${Date.now()}`,
+  const { error } = await supabase.auth.signUp({
     email,
-    name,
-  };
+    password,
+    options: {
+      data: { full_name: name },
+    },
+  });
 
-  saveAuthState({ user, isAuthenticated: true });
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
   return { success: true };
 }
 
 /**
- * Logout function
+ * Logout via Supabase Auth
  */
-export function logout(): void {
-  localStorage.removeItem(STORAGE_KEY);
+export async function logout(): Promise<void> {
+  await supabase.auth.signOut();
 }
 
 /**
  * Check if user is authenticated
  */
-export function isAuthenticated(): boolean {
-  return getAuthState().isAuthenticated;
+export async function isAuthenticated(): Promise<boolean> {
+  const { data: { session } } = await supabase.auth.getSession();
+  return !!session;
 }

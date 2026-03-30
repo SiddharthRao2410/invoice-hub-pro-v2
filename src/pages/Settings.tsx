@@ -1,10 +1,11 @@
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProfileSettings } from "@/components/settings/ProfileSettings";
+import { BusinessSettings } from "@/components/settings/BusinessSettings";
 import { BillingSettings } from "@/components/settings/BillingSettings";
 import { NotificationSettings } from "@/components/settings/NotificationSettings";
 import { SecuritySettings } from "@/components/settings/SecuritySettings";
-import { User, Bell, CreditCard, Shield } from "lucide-react";
+import { User, Bell, CreditCard, Shield, Building2 } from "lucide-react";
 
 export default function Settings() {
     return (
@@ -13,12 +14,19 @@ export default function Settings() {
                 <div className="flex flex-col gap-2">
                     <h2 className="text-3xl font-bold tracking-tight">Account Settings</h2>
                     <p className="text-muted-foreground">
-                        Manage your account settings, preferences, and billing.
+                        Manage your account settings, business details, and preferences.
                     </p>
                 </div>
 
-                <Tabs defaultValue="profile" className="flex flex-col lg:flex-row gap-8">
+                <Tabs defaultValue="business" className="flex flex-col lg:flex-row gap-8">
                     <TabsList className="flex lg:flex-col h-auto bg-transparent lg:w-48 lg:-ml-4 gap-2 justify-start items-start p-0">
+                        <TabsTrigger
+                            value="business"
+                            className="w-full justify-start gap-2 px-4 py-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none hover:bg-muted/50 transition-colors"
+                        >
+                            <Building2 className="h-4 w-4" />
+                            Business
+                        </TabsTrigger>
                         <TabsTrigger
                             value="profile"
                             className="w-full justify-start gap-2 px-4 py-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none hover:bg-muted/50 transition-colors"
@@ -50,6 +58,10 @@ export default function Settings() {
                     </TabsList>
 
                     <div className="flex-1 bg-card rounded-2xl border border-border p-6 md:p-8 shadow-sm">
+                        <TabsContent value="business" className="m-0 border-none outline-none focus-visible:ring-0">
+                            <BusinessSettings />
+                        </TabsContent>
+
                         <TabsContent value="profile" className="m-0 border-none outline-none focus-visible:ring-0">
                             <ProfileSettings />
                         </TabsContent>

@@ -4,11 +4,12 @@ import { AuthLayout } from '@/components/layout/AuthLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { register } from '@/services/auth';
+import { useAuth } from '@/contexts/AuthContext';
 import { Loader2 } from 'lucide-react';
 
 export default function Register() {
   const navigate = useNavigate();
+  const { signUp } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -25,14 +26,19 @@ export default function Register() {
       return;
     }
 
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters');
+      return;
+    }
+
     setIsLoading(true);
 
-    const result = await register(email, password, name);
+    const { error: authError } = await signUp(email, password, name);
 
-    if (result.success) {
-      navigate('/dashboard');
+    if (authError) {
+      setError(authError);
     } else {
-      setError(result.error || 'Registration failed');
+      navigate('/dashboard');
     }
 
     setIsLoading(false);

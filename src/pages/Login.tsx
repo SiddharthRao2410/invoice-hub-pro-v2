@@ -4,11 +4,12 @@ import { AuthLayout } from '@/components/layout/AuthLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { login } from '@/services/auth';
+import { useAuth } from '@/contexts/AuthContext';
 import { Loader2 } from 'lucide-react';
 
 export default function Login() {
   const navigate = useNavigate();
+  const { signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -19,12 +20,12 @@ export default function Login() {
     setError('');
     setIsLoading(true);
 
-    const result = await login(email, password);
+    const { error: authError } = await signIn(email, password);
 
-    if (result.success) {
-      navigate('/dashboard');
+    if (authError) {
+      setError(authError);
     } else {
-      setError(result.error || 'Login failed');
+      navigate('/dashboard');
     }
 
     setIsLoading(false);
